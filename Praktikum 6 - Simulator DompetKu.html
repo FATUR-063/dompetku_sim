@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DompetKu – Simulator Registrasi</title>
+<style>
+  :root { --bg:#f4f6f8; --card:#fff; --ink:#1d2733; --mute:#5f6b78; --line:#cfd6de; --acc:#0b6e6e; --err:#b3261e; --ok:#1e7b34; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Arial, Helvetica, sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:#12304d; color:#fff; padding:12px 16px; display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+  header b { font-size:18px; }
+  .tools { display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:13px; }
+  .tools select, .tools button { font-size:13px; padding:4px 8px; }
+  main { max-width:440px; margin:20px auto; padding:0 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  p.sub { margin:0 0 16px; color:var(--mute); font-size:14px; }
+  label { display:block; font-size:14px; font-weight:bold; margin-top:12px; }
+  input[type=text], input[type=password], input[type=date], input[type=email], input[type=tel] { width:100%; padding:9px; font-size:15px; border:1px solid var(--line); border-radius:6px; margin-top:4px; }
+  .hint { font-size:12px; color:var(--mute); }
+  .err { color:var(--err); font-size:13px; min-height:16px; margin-top:3px; }
+  .row { display:flex; gap:8px; align-items:flex-start; margin-top:14px; font-size:14px; }
+  button.primary { width:100%; margin-top:16px; padding:11px; font-size:16px; background:var(--acc); color:#fff; border:0; border-radius:6px; cursor:pointer; }
+  button.primary:disabled { background:#9fb5b5; cursor:not-allowed; }
+  button.link { background:none; border:0; color:var(--acc); text-decoration:underline; cursor:pointer; font-size:14px; padding:0; }
+  button.link:disabled { color:#9aa5b1; cursor:not-allowed; text-decoration:none; }
+  .sms { background:#fff8dc; border:1px dashed #c9a400; padding:10px; border-radius:6px; font-size:14px; margin-bottom:12px; }
+  .banner { padding:10px; border-radius:6px; font-size:14px; margin-top:12px; }
+  .banner.err { background:#fdecea; }
+  .home .saldo { font-size:28px; font-weight:bold; margin:8px 0; }
+  .badge { display:inline-block; background:#e3eef9; padding:2px 8px; border-radius:10px; font-size:13px; }
+  footer { text-align:center; font-size:12px; color:var(--mute); margin:18px 0; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<header>
+  <b>DompetKu</b>
+  <div class="tools">
+    <label style="margin:0;color:#fff">Build
+      <select id="build"><option value="1.0">1.0</option><option value="1.1">1.1</option></select>
+    </label>
+    <span>Jam simulasi: <span id="clock">+0 menit</span></span>
+    <button id="tick" title="Majukan waktu simulasi 1 menit">+1 menit</button>
+    <button id="reset" title="Hapus akun dan blokir yang tersimpan">Reset data</button>
+  </div>
+</header>
+
+<main>
+  <section id="form" class="card">
+    <h1>Daftar Akun</h1>
+    <p class="sub">Buat akun DompetKu dalam beberapa langkah.</p>
+    <label for="hp">Nomor HP</label>
+    <input id="hp" type="tel" inputmode="numeric" autocomplete="off" placeholder="08xxxxxxxxxx">
+    <div class="err" id="e-hp"></div>
+    <label for="nama">Nama lengkap</label>
+    <input id="nama" type="text" autocomplete="off">
+    <div class="err" id="e-nama"></div>
+    <label for="email">Email <span class="hint">(opsional)</span></label>
+    <input id="email" type="text" autocomplete="off">
+    <div class="err" id="e-email"></div>
+    <label for="lahir">Tanggal lahir</label>
+    <input id="lahir" type="date">
+    <div class="err" id="e-lahir"></div>
+    <label for="pin">PIN (6 digit)</label>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="off">
+    <div class="err" id="e-pin"></div>
+    <label for="pin2">Konfirmasi PIN</label>
+    <input id="pin2" type="password" inputmode="numeric" autocomplete="off">
+    <div class="err" id="e-pin2"></div>
+    <div class="row"><input id="sk" type="checkbox"><label for="sk" style="margin:0;font-weight:normal">Saya menyetujui Syarat &amp; Ketentuan DompetKu</label></div>
+    <button id="daftar" class="primary" disabled>Daftar</button>
+  </section>
+
+  <section id="otp" class="card hidden">
+    <h1>Verifikasi Nomor</h1>
+    <p class="sub">Masukkan kode OTP yang dikirim ke <b id="otp-hp"></b>.</p>
+    <div class="sms">SMS simulasi: kode OTP DompetKu Anda <b id="otp-code"></b>. Berlaku 5 menit.</div>
+    <label for="otp-in">Kode OTP</label>
+    <input id="otp-in" type="text" inputmode="numeric" autocomplete="off" maxlength="6">
+    <div class="err" id="e-otp"></div>
+    <button id="verif" class="primary">Verifikasi</button>
+    <p style="margin-top:12px;font-size:14px">Tidak menerima kode? <button id="resend" class="link" disabled>Kirim ulang</button> <span id="resend-wait" class="hint"></span></p>
+  </section>
+
+  <section id="home" class="card home hidden">
+    <h1>Halo, <span id="h-nama"></span></h1>
+    <span class="badge" id="h-status"></span>
+    <p class="sub" style="margin-top:12px">Saldo</p>
+    <div class="saldo" id="h-saldo"></div>
+    <button id="keluar" class="primary">Keluar</button>
+  </section>
+  <footer>Simulator praktikum Pengujian Perangkat Lunak. Uji secara <i>black-box</i>: jangan membuka kode sumber.</footer>
+</main>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k, d) { try { return JSON.parse(localStorage.getItem('dompetku_' + k)) ?? d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('dompetku_' + k, JSON.stringify(v)); } catch (e) {} },
+  };
+  const SEED = ['081234567890'];
+  const LOCKOUT = { '1.0': false, '1.1': false };
+  let registered = store.get('reg', SEED.slice());
+  let blocked = store.get('blk', {});           // hp -> simulated minute when block ends
+  let simMin = store.get('min', 0);              // simulated minutes elapsed
+  let otp = null;                                // { hp, code, sentAt, wrong }
+  let pending = null;
+  const now = () => simMin;                      // whole simulated minutes; seconds tracked separately for resend
+  let resendSec = 0, timer = null;
+
+  const build = () => $('build').value;
+  $('build').value = store.get('build', '1.0');
+  $('build').onchange = () => { store.set('build', build()); show('form'); };
+
+  function show(id) { ['form', 'otp', 'home'].forEach(s => $(s).classList.toggle('hidden', s !== id)); }
+  function clock() { $('clock').textContent = '+' + simMin + ' menit'; store.set('min', simMin); }
+  clock();
+  $('tick').onclick = () => { simMin++; resendSec = 0; clock(); updateResend(); };
+  $('reset').onclick = () => {
+    registered = SEED.slice(); blocked = {}; simMin = 0;
+    store.set('reg', registered); store.set('blk', blocked); clock(); show('form');
+    alert('Data simulator dikembalikan ke awal.');
+  };
+
+  $('sk').onchange = () => { $('daftar').disabled = !$('sk').checked; };
+
+  function age(d) {
+    const t = new Date(), b = new Date(d + 'T00:00:00');
+    let a = t.getFullYear() - b.getFullYear();
+    const m = t.getMonth() - b.getMonth();
+    if (m < 0 || (m === 0 && t.getDate() < b.getDate())) a--;
+    return a;
+  }
+  function sequential(p) {
+    const d = p.split('').map(Number);
+    const up = d.every((v, i) => i === 0 || v === d[i - 1] + 1);
+    const down = d.every((v, i) => i === 0 || v === d[i - 1] - 1);
+    return up || down;
+  }
+
+  function validate() {
+    const v = { hp: $('hp').value.trim(), nama: $('nama').value, email: $('email').value.trim(), lahir: $('lahir').value, pin: $('pin').value, pin2: $('pin2').value };
+    const e = {};
+    const b = build();
+    const hpRe = b === '1.0' ? /^08\d{8,12}$/ : /^08\d{8,11}$/;
+    if (!v.hp) e.hp = 'Nomor HP wajib diisi.';
+    else if (!/^\d+$/.test(v.hp)) e.hp = 'Nomor HP hanya boleh berisi angka.';
+    else if (!/^08/.test(v.hp)) e.hp = 'Nomor HP harus diawali 08.';
+    else if (!hpRe.test(v.hp)) e.hp = 'Nomor HP harus 10–13 digit.';
+    else if (registered.includes(v.hp)) e.hp = 'Nomor HP sudah terdaftar.';
+    else if (blocked[v.hp] && blocked[v.hp] > now()) e.hp = 'Nomor ini diblokir sementara. Coba lagi nanti.';
+
+    const namaRe = b === '1.0' ? /^[A-Za-z .]+$/ : /^[A-Za-z .']+$/;
+    if (!v.nama.trim()) e.nama = 'Nama wajib diisi.';
+    else if (v.nama.length < 3 || v.nama.length > 50) e.nama = 'Nama harus 3–50 karakter.';
+    else if (!namaRe.test(v.nama)) e.nama = 'Nama hanya boleh berisi huruf, spasi, titik, dan apostrof.';
+
+    if (!v.email) { if (b === '1.1') e.email = 'Email wajib diisi.'; }
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) e.email = 'Format email tidak valid.';
+
+    const minAge = b === '1.0' ? 17 : 18;
+    if (!v.lahir) e.lahir = 'Tanggal lahir wajib diisi.';
+    else if (new Date(v.lahir + 'T00:00:00') > new Date()) e.lahir = 'Tanggal lahir tidak valid.';
+    else if (age(v.lahir) < minAge) e.lahir = 'Usia minimal ' + minAge + ' tahun.';
+
+    if (!/^\d{6}$/.test(v.pin)) e.pin = 'PIN harus 6 digit angka.';
+    else if (/^(\d)\1{5}$/.test(v.pin)) e.pin = 'PIN terlalu mudah ditebak.';
+    else if (b === '1.1' && sequential(v.pin)) e.pin = 'PIN terlalu mudah ditebak.';
+    if (!e.pin && v.pin2 !== v.pin) e.pin2 = 'Konfirmasi PIN tidak sama.';
+
+    ['hp', 'nama', 'email', 'lahir', 'pin', 'pin2'].forEach(k => { $('e-' + k).textContent = e[k] || ''; });
+    return Object.keys(e).length ? null : v;
+  }
+
+  function sendOtp(hp) {
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    otp = { hp, code, sentAt: now(), wrong: otp && otp.hp === hp ? otp.wrong : 0 };
+    $('otp-hp').textContent = hp; $('otp-code').textContent = code; $('otp-in').value = ''; $('e-otp').textContent = '';
+    resendSec = 60; updateResend();
+    clearInterval(timer);
+    timer = setInterval(() => { if (resendSec > 0) { resendSec--; updateResend(); } }, 1000);
+  }
+  function updateResend() {
+    $('resend').disabled = resendSec > 0;
+    $('resend-wait').textContent = resendSec > 0 ? '(' + resendSec + ' detik)' : '';
+  }
+
+  $('daftar').onclick = () => {
+    if (!$('sk').checked) return;
+    const v = validate(); if (!v) return;
+    pending = v; otp = null; sendOtp(v.hp); show('otp');
+  };
+  $('resend').onclick = () => { if (resendSec === 0) sendOtp(pending.hp); };
+  $('verif').onclick = () => {
+    const hp = pending.hp;
+    if (blocked[hp] && blocked[hp] > now()) { $('e-otp').textContent = 'Nomor ini diblokir sementara. Coba lagi nanti.'; return; }
+    const val = $('otp-in').value.trim();
+    if (now() - otp.sentAt >= 5) { $('e-otp').textContent = 'Kode OTP kedaluwarsa. Kirim ulang kode.'; return; }
+    if (val !== otp.code) {
+      otp.wrong++;
+      if (otp.wrong >= 3 && LOCKOUT[build()]) {
+        blocked[hp] = now() + 30; store.set('blk', blocked);
+        $('e-otp').textContent = 'Terlalu banyak percobaan. Nomor diblokir 30 menit.'; return;
+      }
+      $('e-otp').textContent = 'Kode OTP salah.'; return;
+    }
+    registered.push(hp); store.set('reg', registered);
+    $('h-nama').textContent = pending.nama; $('h-status').textContent = 'Status: Basic'; $('h-saldo').textContent = 'Rp0';
+    clearInterval(timer); show('home');
+  };
+  $('keluar').onclick = () => {
+    ['hp', 'nama', 'email', 'lahir', 'pin', 'pin2'].forEach(k => { $(k).value = ''; $('e-' + k).textContent = ''; });
+    $('sk').checked = false; $('daftar').disabled = true; show('form');
+  };
+})();
+</script>
+</body>
+</html>
